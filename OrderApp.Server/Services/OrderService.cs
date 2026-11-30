@@ -7,7 +7,11 @@
         // Places an order and sends a confirmation notification.
         // Throws ArgumentException when the email is blank.
         // Throws ArgumentNullException when the sender is null.
+<<<<<<< HEAD
         // Version A
+=======
+        // Version B
+>>>>>>> feature/b
         public OrderService(INotificationSender sender)
         {
             _sender = sender ?? throw new ArgumentNullException(nameof(sender));
