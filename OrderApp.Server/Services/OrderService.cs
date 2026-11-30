@@ -4,6 +4,8 @@
     {
         private readonly INotificationSender _sender;
 
+        // Places an order and sends a confirmation notification.
+        // Throws ArgumentException when the email is blank.
         public OrderService(INotificationSender sender)
         {
             _sender = sender;
