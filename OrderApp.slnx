@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="orderapp.client/orderapp.client.esproj">
+    <Build />
+    <Deploy />
+  </Project>
+  <Project Path="OrderApp.Server.Tests/OrderApp.Server.Tests.csproj" />
+  <Project Path="OrderApp.Server/OrderApp.Server.csproj" />
+</Solution>

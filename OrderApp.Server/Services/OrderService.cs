@@ -1,0 +1,22 @@
+﻿namespace OrderApp.Server.Services
+{
+    public class OrderService
+    {
+        private readonly INotificationSender _sender;
+
+        public OrderService(INotificationSender sender)
+        {
+            _sender = sender;
+        }
+
+        public void PlaceOrder(string customerEmail)
+        {
+            if (string.IsNullOrWhiteSpace(customerEmail))
+                throw new ArgumentException("Customer email is required.", nameof(customerEmail));
+
+            // ...real order processing would go here...
+
+            _sender.Send(customerEmail, "Order placed!");
+        }
+    }
+}
