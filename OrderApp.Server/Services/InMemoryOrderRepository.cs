@@ -9,12 +9,15 @@ namespace OrderApp.Server.Services
             [2] = new Order { Id = 2, CustomerEmail = "bob@example.com", Total = 99.99m },
         };
 
-        public Order? GetById(int id) => _orders.TryGetValue(id, out var order) ? order : null;
+        public async Task<Order?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+            => _orders.TryGetValue(id, out var order) ? order : null;
 
-        //public Order? GetById(int id)
-        //{
-        //    // Implementation for getting order by ID
-        //    return _orders.GetValueOrDefault(id);
-        //}
+        public async Task<Order> AddAsync(Order order, CancellationToken cancellationToken = default)
+        {
+            var newId = _orders.Keys.Max() + 1;
+            order.Id = newId;
+            _orders[newId] = order;
+            return order;
+        }
     }
 }

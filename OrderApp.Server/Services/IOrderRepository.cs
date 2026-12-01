@@ -4,6 +4,7 @@ namespace OrderApp.Server.Services;
 
 public interface IOrderRepository
 {
-    Order? GetById(int id);
+    Task<Order?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+    Task<Order> AddAsync(Order order, CancellationToken cancellationToken = default);
 }
 
