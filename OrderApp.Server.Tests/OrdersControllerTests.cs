@@ -29,13 +29,15 @@ public class OrdersControllerTests
     {
         // Fake sender: records calls, sends nothing.
         var sender = new Mock<INotificationSender>();
+        var sender1 = new Mock<IOrderRepository>();
 
         // Real service with the fake sender injected (manual constructor injection).
         var service = new OrderService(sender.Object);
+        var orderlookupService = new OrderLookupService(sender1.Object);
 
         // Real controller with the real service injected.
         // In production the DI container does these steps for us.
-        var controller = new OrdersController(service);
+        var controller = new OrdersController(service, orderlookupService);
 
         // Hand back the controller and the mock.
         return (controller, sender);

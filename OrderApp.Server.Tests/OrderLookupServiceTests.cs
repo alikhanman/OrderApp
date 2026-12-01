@@ -34,6 +34,7 @@ public class OrderLookupServiceTests
         // Real service with the stub repository injected.
         var service = new OrderLookupService(repo.Object);
 
+
         // ---------- Act ----------
 
         // Call the method under test. Internally it asks the stub for order 1.
