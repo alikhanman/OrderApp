@@ -19,7 +19,7 @@ public class OrderLookupServiceTests
     /// the correctly formatted text, with the total shown to two decimal places.
     /// </summary>
     [Fact]
-    public void GetOrderSummary_OrderExists_ReturnsFormattedSummary()
+    public async Task GetOrderSummary_OrderExists_ReturnsFormattedSummary()
     {
         // ---------- Arrange ----------
 
@@ -28,8 +28,8 @@ public class OrderLookupServiceTests
 
         // Program the stub: "when GetById is called with 1, return this order".
         // The "m" suffix makes 25.5 a decimal (without it, it would be a double).
-        repo.Setup(r => r.GetById(1))
-            .Returns(new Order { Id = 1, CustomerEmail = "ann@example.com", Total = 25.5m });
+        repo.Setup(r => r.GetByIdAsync(1))
+            .ReturnsAsync(new Order { Id = 1, CustomerEmail = "ann@example.com", Total = 25.5m });
 
         // Real service with the stub repository injected.
         var service = new OrderLookupService(repo.Object);
@@ -37,7 +37,7 @@ public class OrderLookupServiceTests
         // ---------- Act ----------
 
         // Call the method under test. Internally it asks the stub for order 1.
-        var summary = service.GetOrderSummary(1);
+        var summary = await service.GetOrderSummaryAsync(1);
 
         // ---------- Assert ----------
 
@@ -51,16 +51,16 @@ public class OrderLookupServiceTests
     /// must throw <see cref="KeyNotFoundException"/> with a message containing the id.
     /// </summary>
     [Fact]
-    public void GetOrderSummary_OrderMissing_ThrowsKeyNotFound()
+    public async Task GetOrderSummary_OrderMissing_ThrowsKeyNotFound()
     {
         // Arrange: stub the repository to return null for id 42 (order not found).
         // The (Order?) cast avoids an ambiguous overload when returning a bare null.
         var repo = new Mock<IOrderRepository>();
-        repo.Setup(r => r.GetById(42)).Returns((Order?)null);
+        repo.Setup(r => r.GetByIdAsync(42)).ReturnsAsync((Order?)null);
         var service = new OrderLookupService(repo.Object);
 
         // Act: capture the exception thrown by the service.
-        var ex = Assert.Throws<KeyNotFoundException>(() => service.GetOrderSummary(42));
+        var ex = await Assert.ThrowsAsync<KeyNotFoundException>(() => service.GetOrderSummaryAsync(42));
 
         // Assert: the message should mention the id that was not found.
         Assert.Contains("42", ex.Message);
@@ -74,18 +74,18 @@ public class OrderLookupServiceTests
     [Theory]
     [InlineData(0)]   // Boundary value: zero is not positive.
     [InlineData(-5)]  // A negative id.
-    public void GetOrderSummary_NonPositiveId_ThrowsAndNeverQueriesRepository(int id)
+    public async Task GetOrderSummary_NonPositiveId_ThrowsAndNeverQueriesRepository(int id)
     {
         // Arrange: no Setup needed, because the repository should never be called.
         var repo = new Mock<IOrderRepository>();
         var service = new OrderLookupService(repo.Object);
 
         // Act + Assert (exception): invalid ids must be rejected up front.
-        Assert.Throws<ArgumentOutOfRangeException>(() => service.GetOrderSummary(id));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => service.GetOrderSummaryAsync(id));
 
         // Assert (interaction): GetById must never have been called, with any id.
         // This confirms validation happens BEFORE any database work.
-        repo.Verify(r => r.GetById(It.IsAny<int>()), Times.Never);
+        repo.Verify(r => r.GetByIdAsync(It.IsAny<int>()), Times.Never);
     }
 
     /// <summary>
@@ -93,17 +93,17 @@ public class OrderLookupServiceTests
     /// is down), the service must let that exception reach the caller unchanged.
     /// </summary>
     [Fact]
-    public void GetOrderSummary_RepositoryFails_ExceptionPropagates()
+    public async Task GetOrderSummary_RepositoryFails_ExceptionPropagates()
     {
         // Arrange: stub the repository to throw for ANY id.
         // This simulates a failure that is hard to trigger with a real database.
         var repo = new Mock<IOrderRepository>();
-        repo.Setup(r => r.GetById(It.IsAny<int>()))
+        repo.Setup(r => r.GetByIdAsync(It.IsAny<int>()))
             .Throws(new InvalidOperationException("database is down"));
         var service = new OrderLookupService(repo.Object);
 
         // Act: the call should throw the same exception the stub raised.
-        var ex = Assert.Throws<InvalidOperationException>(() => service.GetOrderSummary(1));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => service.GetOrderSummaryAsync(1));
 
         // Assert: the original message is preserved (nothing swallowed or rewrapped).
         Assert.Equal("database is down", ex.Message);
@@ -114,17 +114,17 @@ public class OrderLookupServiceTests
     /// the service must return the summary for the id that was requested.
     /// </summary>
     [Fact]
-    public void GetOrderSummary_DifferentIds_ReturnDifferentOrders()
+    public async Task GetOrderSummary_DifferentIds_ReturnDifferentOrders()
     {
         // Arrange: two separate Setups, each matching one specific id.
         var repo = new Mock<IOrderRepository>();
-        repo.Setup(r => r.GetById(1)).Returns(new Order { Id = 1, CustomerEmail = "a@x.com", Total = 1m });
-        repo.Setup(r => r.GetById(2)).Returns(new Order { Id = 2, CustomerEmail = "b@x.com", Total = 2m });
+        repo.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(new Order { Id = 1, CustomerEmail = "a@x.com", Total = 1m });
+        repo.Setup(r => r.GetByIdAsync(2)).ReturnsAsync(new Order { Id = 2, CustomerEmail = "b@x.com", Total = 2m });
         var service = new OrderLookupService(repo.Object);
 
         // Act + Assert: each id returns the summary of its own order.
         // Assert.Contains(expectedSubstring, actualString).
-        Assert.Contains("a@x.com", service.GetOrderSummary(1));
-        Assert.Contains("b@x.com", service.GetOrderSummary(2));
+        Assert.Contains("a@x.com", await service.GetOrderSummaryAsync(1));
+        Assert.Contains("b@x.com", await service.GetOrderSummaryAsync(2));
     }
 }

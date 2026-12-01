@@ -1,4 +1,6 @@
 using OrderApp.Server.Services;
+using Microsoft.EntityFrameworkCore;
+using OrderApp.Server.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,8 +12,13 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddScoped<INotificationSender, EmailSender>();
 builder.Services.AddScoped<OrderService>();
-builder.Services.AddScoped<IOrderRepository, InMemoryOrderRepository>();
+//builder.Services.AddScoped<IOrderRepository, InMemoryOrderRepository>();
 builder.Services.AddScoped<OrderLookupService>();
+
+builder.Services.AddDbContext<OrderDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("OrderDb")));
+
+builder.Services.AddScoped<IOrderRepository, EfOrderRepository>();
 
 var app = builder.Build();
 
