@@ -3,6 +3,7 @@
     <Build />
     <Deploy />
   </Project>
+  <Project Path="OrderApp.LearnAzureFunction/OrderApp.LearnAzureFunction.csproj" />
   <Project Path="OrderApp.Server.Tests/OrderApp.Server.Tests.csproj" />
   <Project Path="OrderApp.Server/OrderApp.Server.csproj" />
 </Solution>

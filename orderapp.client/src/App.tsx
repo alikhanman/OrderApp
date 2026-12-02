@@ -1,58 +1,112 @@
-﻿import { useEffect, useState } from 'react';
+﻿import { useState } from 'react';
+import type { FormEvent } from 'react';
 import './App.css';
 
-interface Forecast {
-    date: string;
-    temperatureC: number;
-    temperatureF: number;
-    summary: string;
+// Shape of the JSON the API returns. Like a C# DTO/record.
+interface ApiResponse {
+    message?: string;
+    summary?: string;
+    error?: string;
+}
+
+interface LookupResult {
+    ok: boolean;
+    text: string;
+}
+
+// Component 1: place an order
+function PlaceOrderForm() {
+    const [email, setEmail] = useState<string>('');
+    const [message, setMessage] = useState<string>('');
+    const [loading, setLoading] = useState<boolean>(false);
+
+    async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        setLoading(true);
+        setMessage('');
+        try {
+            const response = await fetch('/api/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email }),
+            });
+            const data: ApiResponse = await response.json();
+            setMessage(response.ok ? `Success: ${data.message}` : `Error: ${data.error}`);
+        } catch {
+            setMessage('Could not reach the server.');
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    return (
+        <section>
+            <h2>Place an order</h2>
+            <form onSubmit={handleSubmit}>
+                <input
+                    type="text"
+                    placeholder="Customer email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                />
+                <button type="submit" disabled={loading}>
+                    {loading ? 'Sending...' : 'Place order'}
+                </button>
+            </form>
+            {message && <p>{message}</p>}
+        </section>
+    );
+}
+
+// Component 2: look up an order
+function OrderLookup() {
+    const [id, setId] = useState<string>('1');
+    const [result, setResult] = useState<LookupResult | null>(null);
+    const [loading, setLoading] = useState<boolean>(false);
+
+    async function handleLookup() {
+        setLoading(true);
+        setResult(null);
+        try {
+            const response = await fetch(`/api/orders/${id}`);
+            const data: ApiResponse = await response.json();
+            setResult({
+                ok: response.ok,
+                text: (response.ok ? data.summary : data.error) ?? 'Unknown response',
+            });
+        } catch {
+            setResult({ ok: false, text: 'Could not reach the server.' });
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    return (
+        <section>
+            <h2>Look up an order</h2>
+            <input
+                type="number"
+                value={id}
+                onChange={(e) => setId(e.target.value)}
+            />
+            <button onClick={handleLookup} disabled={loading}>
+                {loading ? 'Loading...' : 'Look up'}
+            </button>
+            {result && (
+                <p style={{ color: result.ok ? 'green' : 'crimson' }}>{result.text}</p>
+            )}
+        </section>
+    );
 }
 
 function App() {
-    const [forecasts, setForecasts] = useState<Forecast[]>();
-
-    useEffect(() => {
-        populateWeatherData();
-    }, []);
-
-    const contents = forecasts === undefined
-        ? <p><em>Loading... Please refresh once the ASP.NET backend has started. See <a href="https://aka.ms/jspsintegrationreact">https://aka.ms/jspsintegrationreact</a> for more details.</em></p>
-        : <table className="table table-striped" aria-labelledby="tableLabel">
-            <thead>
-                <tr>
-                    <th>Date</th>
-                    <th>Temp. (C)</th>
-                    <th>Temp. (F)</th>
-                    <th>Summary</th>
-                </tr>
-            </thead>
-            <tbody>
-                {forecasts.map(forecast =>
-                    <tr key={forecast.date}>
-                        <td>{forecast.date}</td>
-                        <td>{forecast.temperatureC}</td>
-                        <td>{forecast.temperatureF}</td>
-                        <td>{forecast.summary}</td>
-                    </tr>
-                )}
-            </tbody>
-        </table>;
-
     return (
-        <div>
-            <h1 id="tableLabel">Weather forecast</h1>
-            <p>This component demonstrates fetching data from the server.</p>
-            {contents}
+        <div style={{ maxWidth: 480, margin: '40px auto', fontFamily: 'sans-serif' }}>
+            <h1>Order App</h1>
+            <PlaceOrderForm />
+            <OrderLookup />
         </div>
     );
-
-    async function populateWeatherData() {
-        const response = await fetch('weatherforecast');
-        if (response.ok) {
-            const data = await response.json();
-            setForecasts(data);
-        }
-    }
 }
 
 export default App;
